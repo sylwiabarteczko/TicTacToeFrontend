@@ -21,6 +21,8 @@ const COLORS = ['#646cff', '#e0e0e0']
 function App() {
     const [summary, setSummary] = useState<Summary | null>(null)
     const [ageHistogram, setAgeHistogram] = useState<{ age: string, count: number }[]>([])
+    const [registrationsByDay, setRegistrationsByDay] = useState<{ day: string, count: number }[]>([])
+    const [averageMoves, setAverageMoves] = useState<number>(0)
 
     useEffect(() => {
         const fetchData = () => {
@@ -37,6 +39,20 @@ function App() {
                     setAgeHistogram(data)
                 })
                 .catch(err => console.error('Error fetching histogram:', err))
+
+            axios.get(`${API_BASE_URL}/api/reports/registrations-by-day`)
+                .then(res => {
+                    const data = Object.entries(res.data).map(([day, count]) => ({
+                        day,
+                        count: count as number
+                    }))
+                    setRegistrationsByDay(data)
+                })
+                .catch(err => console.error('Error fetching registrations:', err))
+
+            axios.get(`${API_BASE_URL}/api/reports/average-moves`)
+                .then(res => setAverageMoves(res.data))
+                .catch(err => console.error('Error fetching average moves:', err))
         }
 
         fetchData()
@@ -66,6 +82,7 @@ function App() {
                 <StatCard title="Games Finished" value={summary.gamesFinished} />
                 <StatCard title="Abandoned Games" value={summary.abandoned} />
                 <StatCard title="AI Games %" value={`${Math.round(summary.aiPercentage)}%`} />
+                <StatCard title="Avg Moves per Game" value={averageMoves.toFixed(1)} />
             </div>
 
             <div className="charts-row">
@@ -107,6 +124,18 @@ function App() {
                             <Legend />
                             <Tooltip />
                         </PieChart>
+                    </ResponsiveContainer>
+                </div>
+                <div className="chart-container">
+                    <h2>Registrations by Day of Week</h2>
+                    <ResponsiveContainer width="100%" height={250}>
+                        <BarChart data={registrationsByDay} barSize={30}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="day" />
+                            <YAxis allowDecimals={false} />
+                            <Tooltip />
+                            <Bar dataKey="count" fill="#646cff" radius={[4, 4, 0, 0]} />
+                        </BarChart>
                     </ResponsiveContainer>
                 </div>
             </div>
